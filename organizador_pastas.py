@@ -1,111 +1,86 @@
-import os 
-import pathlib as p
-import shutil
+import os
 
-def verifcar_caminho(caminho:str):
-    caminho_path = p.Path(caminho)
+class OrganizadorArquivo:
+    """Classe para organizar arquivos da pasta Downloads, movendo cada um
+    para sua respectiva pasta nativa do sistema com base na extensão.
+    """
 
-    if os.path.exists(caminho_path):
-        return caminho_path
-
-    else:
-        return False
-
-def organizar_pasta(caminho:str):
-
-    """Organiza uma pasta pelo caminho passado!!"""
-
-    # Dicionario com as extensoes das pastas!
-    extensoes_arquivos = {
-    "texto_e_documentos": [
-        ".txt",
-        ".pdf",
-        ".docx",
-        ".odt",
-        ".rtf"
+    pastas = {
+    "Pictures": [
+        ".jpg", ".jpeg", ".png", ".gif", ".bmp", 
+        ".svg", ".webp", ".ico", ".tiff", ".heic"
     ],
-    "imagens": [
-        ".jpg",
-        ".png",
-        ".gif",
-        ".svg",
-        ".webp",
-        ".bmp"
+    "Documents": [
+        ".pdf", ".doc", ".docx", ".txt", ".rtf", 
+        ".odt", ".xls", ".xlsx", ".csv", ".ppt", ".pptx"
     ],
-    "audio": [
-        ".mp3",
-        ".wav",
-        ".flac",
-        ".aac",
-        ".ogg"
+    "Videos": [
+        ".mp4", ".mkv", ".avi", ".mov", ".wmv", 
+        ".flv", ".webm", ".m4v"
     ],
-    "video": [
-        ".mp4",
-        ".mkv",
-        ".avi",
-        ".mov",
-        ".webm"
+    "Music": [
+        ".mp3", ".wav", ".aac", ".flac", ".ogg", 
+        ".wma", ".m4a"
     ],
-    "codigo_e_programacao": [
-        ".py",
-        ".js",
-        ".html",
-        ".css",
-        ".java",
-        ".cpp",
-        ".json"
-    ],
-    "compactados": [
-        ".zip",
-        ".rar",
-        ".7z",
-        ".tar",
-        ".gz"
-    ],
-    "planilhas_e_dados": [
-        ".xlsx",
-        ".csv",
-        ".ods",
-        ".sql"
-    ],
-    "executaveis_e_sistema": [
-        ".exe",
-        ".msi",
-        ".bat",
-        ".sh",
-        ".apk"
-    ]
 }
 
-    #Valida se o caminho existe!
-    caminho = verifcar_caminho(caminho)
+    def __init__(self) -> None:
+        #Atributos guardando caminho do pc EX: 'C:\Users\SEU COMPUTADOR\' e abrindo a pasta Downloads
+        self.__caminho_do_pc = os.path.expanduser("~")
+        self._arquivos_download = self.__abrir_download()
 
-    if caminho:
-        #Le os arquivos do caminho!
-        arquivos = os.listdir(caminho)
+    def __abrir_download(self):
+        try:
+            arquivo = os.listdir(os.path.join(self.__caminho_do_pc,"Downloads"))
+            return arquivo
+        
+        except FileNotFoundError:
+            print("O arquivo não existe")
+            return None
+    
+    def mover_arquivos(self):
+        """Move os arquivos da pasta Downloads para as pastas correspondentes,
+        tratando possíveis conflitos de nomes duplicados.
+        """
+        if self._arquivos_download:
+            try:
+                #Anda os arquivos da pasta Downloads se tiver algo
+                for arquivo in self._arquivos_download:
+                    #Separa o nome da extensão
+                    nome, extensao = os.path.splitext(arquivo)
 
-        #Percorre os arquivos
-        for a in arquivos:
-            #Separa o nome da extensão do arquivo como png
-            _,extencao = os.path.splitext(a)
+                    for tipo_arquivo in self.pastas.keys():
+                        #Anda o atributo pasta pelas keys validando se a extensão do arquivo está dentro da lista.
+                        if extensao in self.pastas[tipo_arquivo]:
+                            #Abre a pasta do tipo de arquivo para validar se já tem um arquivo com esse nome
+                            arquivos_verificacao = os.listdir(os.path.join(self.__caminho_do_pc,tipo_arquivo))
 
-            #Percorre a Dict com as extensões pelas chaves como categorias
-            for i in extensoes_arquivos.keys():
+                            caminho_original = os.path.join(self.__caminho_do_pc,f"Downloads\\{nome + extensao}")
+                            caminho_destinado = os.path.join(self.__caminho_do_pc,tipo_arquivo)
 
-                #Verifica se a extenção está dentro de alguma categoria como imagens
-                if extencao.lower() in extensoes_arquivos[i]:
+                            #Se não tiver um arquivo com o msm nome move o arquivo para dentro
+                            if not (nome + extensao) in arquivos_verificacao:
+                                os.rename(caminho_original,caminho_destinado + f"\\{nome + extensao}")
+                                break
 
-                    #cria um caminho de destino com o nome do tipo do arquivo
-                    caminho_destino = os.path.join(caminho,i)
+                            #Se não usa o metodo para contar quantos arquivos já tem esse nome
+                            else:
+                                numero = self.__arquivos_existentes(arquivos_verificacao, nome)
+                                os.rename(caminho_original,caminho_destinado + f"\\{nome + f'({numero})' + extensao}")
+                                break
 
-                    #Salva o antigo caminho do arquivo
-                    caminho_antigo = os.path.join(caminho,a)
+                        else:
+                            continue
+                print("Arquivos movidos!!")
+                    
+            except Exception as erro:
+                print(f"O erro foi {erro} da excessão {type(erro)}!!")
 
-                    #Verifica a pasta não existe se não existir cria uma no caminho destinado
-                    if not os.path.exists(caminho_destino):
-                        os.makedirs(caminho_destino,exist_ok=True)
+    def __arquivos_existentes(self, pasta:list, nome:str) -> int:
+        """Conta quantos arquivos na pasta de destino começam com o mesmo nome base."""
+        cont = 0
+        for arquivo in pasta:
+            if arquivo.startswith(nome):
+                cont += 1
 
-                    #Move o arquivo para o destino!
-                    shutil.move(caminho_antigo,caminho_destino)
-
-        print("\nPasta organizada!\n")
+        return cont
